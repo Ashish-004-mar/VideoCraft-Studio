@@ -1,4 +1,5 @@
 import os
+import sys
 import shutil
 import glob
 import time
@@ -21,16 +22,30 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# Static directory from bundle or source
+if getattr(sys, 'frozen', False) and hasattr(sys, '_MEIPASS'):
+    BASE_DIR = sys._MEIPASS
+else:
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 STATIC_DIR = os.path.join(BASE_DIR, "static")
-UPLOADS_DIR = os.path.join(BASE_DIR, "uploads")
-OUTPUTS_DIR = os.path.join(BASE_DIR, "outputs")
+
+# Persistent user data directories (where the app/exe lives)
+if getattr(sys, 'frozen', False):
+    USER_DATA_DIR = os.path.dirname(sys.executable)
+else:
+    USER_DATA_DIR = os.path.dirname(os.path.abspath(__file__))
+
+UPLOADS_DIR = os.path.join(USER_DATA_DIR, "uploads")
+OUTPUTS_DIR = os.path.join(USER_DATA_DIR, "outputs")
+TEMP_DIR = os.path.join(USER_DATA_DIR, "temp_render")
 
 os.makedirs(STATIC_DIR, exist_ok=True)
 os.makedirs(UPLOADS_DIR, exist_ok=True)
 os.makedirs(OUTPUTS_DIR, exist_ok=True)
+os.makedirs(TEMP_DIR, exist_ok=True)
 
-engine = VideoEngine(temp_dir=os.path.join(BASE_DIR, "temp_render"), output_dir=OUTPUTS_DIR)
+engine = VideoEngine(temp_dir=TEMP_DIR, output_dir=OUTPUTS_DIR)
 
 # Project State: starts completely empty by default (No auto-selection)
 project_state = {

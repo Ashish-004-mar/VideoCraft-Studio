@@ -40,3 +40,6 @@ Thumbs.db
 *.swo
 .vscode/
 .idea/
+*.spec
+*.exe
+
