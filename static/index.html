@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VideoCraft Studio — AI Speech-Synced Video Editor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="brand-container">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 6.5A2.5 2.5 0 016.5 4h11A2.5 2.5 0 0120 6.5v11a2.5 2.5 0 01-2.5 2.5h-11A2.5 2.5 0 014 17.5v-11zM10 8.5v7l6-3.5-6-3.5z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-title">VideoCraft Studio <span class="badge-ai">Speech Sync AI</span></h1>
+      </div>
+    </div>
+
+    <!-- Workflow Progress Stepper -->
+    <nav class="workflow-stepper">
+      <span class="step-item active" id="stepImport">1. IMPORT</span>
+      <span class="step-arrow">→</span>
+      <span class="step-item" id="stepAnalyze">2. ANALYZE</span>
+      <span class="step-arrow">→</span>
+      <span class="step-item" id="stepEdit">3. EDIT</span>
+      <span class="step-arrow">→</span>
+      <span class="step-item" id="stepExport">4. EXPORT</span>
+    </nav>
+
+    <!-- Header Actions -->
+    <div class="header-actions">
+      <div id="undoRedoGroup" style="display: none; align-items: center; gap: 0.25rem;">
+        <button id="btnUndo" class="btn-icon" title="Undo (Ctrl+Z)">↶</button>
+        <button id="btnRedo" class="btn-icon" title="Redo (Ctrl+Shift+Z)">↷</button>
+      </div>
+
+      <button id="btnResetProject" class="btn btn-ghost" style="display: none;">
+        🔄 Change Files
+      </button>
+
+      <button id="btnTopPreview" class="btn btn-secondary" style="display: none;">
+        ▶ 10s Preview
+      </button>
+
+      <button id="btnTopExport" class="btn btn-primary" style="display: none;">
+        🚀 Export Video
+      </button>
+
+      <div class="status-badge">
+        <div class="status-dot"></div>
+        <span id="engineStatusText">FFmpeg Engine Ready</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main App Body -->
+  <main class="container">
+
+    <!-- VIEW 1: Media Selector & File Importer -->
+    <section id="mediaSelectorSection" class="media-selector-panel">
+      <div class="selector-header">
+        <h2>Simple AI Video Creation</h2>
+        <p>Provide your voiceover, transcript, and images. The AI analyzes speech waveforms and pause boundaries to create a perfectly synchronized video story.</p>
+      </div>
+
+      <div class="selector-grid">
+
+        <!-- Card 1: Images -->
+        <div class="media-card">
+          <div class="media-card-header">
+            <div class="card-icon icon-cyan">🖼️</div>
+            <div>
+              <h3>1. Images</h3>
+              <p>Folder path or image files</p>
+            </div>
+          </div>
+
+          <div class="mode-tabs">
+            <button id="tabImgFolder" class="mode-tab active">Folder Path</button>
+            <button id="tabImgUpload" class="mode-tab">Upload Files</button>
+          </div>
+
+          <!-- Mode A: Local Folder -->
+          <div id="imgFolderView" class="input-view active">
+            <label class="input-label">Images Directory Path</label>
+            <input id="inputImgFolder" type="text" class="text-input" placeholder="Enter path e.g. D:\Antigravity\AntiG_Down\images" value="">
+            <div class="helper-chips">
+              <span class="chip" id="chipDemoImages">📁 Click to fill: images/</span>
+            </div>
+          </div>
+
+          <!-- Mode B: File Upload -->
+          <div id="imgUploadView" class="input-view">
+            <div class="dropzone" id="imgDropzone">
+              <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              <span>Drag & drop images or <strong style="color:var(--accent-primary);">Browse Files</strong></span>
+              <input id="fileInputImages" type="file" multiple accept="image/*" style="display: none;">
+            </div>
+          </div>
+
+          <div id="imgStatusBadge" class="file-status-badge empty">
+            <span class="dot"></span> <span id="imgStatusText">⚠️ No images selected</span>
+          </div>
+        </div>
+
+        <!-- Card 2: Voiceover Audio -->
+        <div class="media-card">
+          <div class="media-card-header">
+            <div class="card-icon icon-purple">🎙️</div>
+            <div>
+              <h3>2. Voiceover Audio</h3>
+              <p>MP3, WAV, or M4A audio</p>
+            </div>
+          </div>
+
+          <div class="mode-tabs">
+            <button id="tabAudioPath" class="mode-tab active">File Path</button>
+            <button id="tabAudioUpload" class="mode-tab">Upload File</button>
+          </div>
+
+          <!-- Mode A: File Path -->
+          <div id="audioPathView" class="input-view active">
+            <label class="input-label">Audio File Path</label>
+            <input id="inputAudioFile" type="text" class="text-input" placeholder="Enter path e.g. D:\Antigravity\AntiG_Down\voiceover.mp3" value="">
+            <div class="helper-chips">
+              <span class="chip" id="chipDemoAudio">🎙️ Click to fill: voiceover.mp3</span>
+            </div>
+          </div>
+
+          <!-- Mode B: Audio Upload -->
+          <div id="audioUploadView" class="input-view">
+            <div class="dropzone" id="audioDropzone">
+              <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>
+              <span>Drag & drop audio or <strong style="color:var(--accent-primary);">Browse Audio</strong></span>
+              <input id="fileInputAudio" type="file" accept="audio/*" style="display: none;">
+            </div>
+          </div>
+
+          <div id="audioStatusBadge" class="file-status-badge empty">
+            <span class="dot"></span> <span id="audioStatusText">⚠️ No audio selected</span>
+          </div>
+        </div>
+
+        <!-- Card 3: Script & Transcription -->
+        <div class="media-card">
+          <div class="media-card-header">
+            <div class="card-icon icon-emerald">📝</div>
+            <div>
+              <h3>3. Transcription</h3>
+              <p>Text file or paste script</p>
+            </div>
+          </div>
+
+          <div class="mode-tabs">
+            <button id="tabScriptPath" class="mode-tab active">File Path</button>
+            <button id="tabScriptText" class="mode-tab">Paste Script</button>
+          </div>
+
+          <!-- Mode A: File Path -->
+          <div id="scriptPathView" class="input-view active">
+            <label class="input-label">Transcript File Path</label>
+            <input id="inputScriptFile" type="text" class="text-input" placeholder="Enter path e.g. D:\Antigravity\AntiG_Down\transcribe.txt" value="">
+            <div class="helper-chips">
+              <span class="chip" id="chipDemoScript">📝 Click to fill: transcribe.txt</span>
+            </div>
+          </div>
+
+          <!-- Mode B: Paste Text -->
+          <div id="scriptTextView" class="input-view">
+            <label class="input-label">Paste Voiceover Script</label>
+            <textarea id="textareaScript" class="text-input" style="height: 64px; resize: none;" placeholder="Paste the script text here for exact sentence alignment..."></textarea>
+          </div>
+
+          <div id="scriptStatusBadge" class="file-status-badge empty">
+            <span class="dot"></span> <span id="scriptStatusText">⚠️ No transcript selected</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Main Auto Sync Action -->
+      <div class="selector-actions">
+        <button id="btnAnalyzeAndBuild" class="btn btn-primary btn-large">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          ✨ Auto Sync Video
+        </button>
+        <button id="btnQuickDemo" class="btn btn-secondary">
+          ⚡ 1-Click Load Demo
+        </button>
+      </div>
+
+      <!-- Loading / Analyzing Progress Bar -->
+      <div id="syncProgressWrap" class="sync-progress-box" style="display: none;">
+        <div class="sync-progress-meta">
+          <span id="syncProgressText">Analyzing speech waveforms and pauses...</span>
+          <span id="syncProgressPct">0%</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div id="syncProgressFill" class="progress-bar-fill"></div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- VIEW 2: Clean Studio Workspace (Visible after Auto Sync) -->
+    <div id="studioDashboard" style="display: none; flex-direction: column; gap: 1rem;">
+
+      <!-- Compact Status Bar (Horizontal, Slim) -->
+      <section class="compact-status-bar" id="compactStatusBar">
+        <div class="status-pill">
+          <span class="pill-icon">🎙️</span>
+          <span id="statDuration">--:--</span>
+        </div>
+        <div class="status-pill">
+          <span class="pill-icon">🎬</span>
+          <span id="statImages">0 Scenes</span>
+        </div>
+        <div class="status-pill status-pill-success">
+          <span class="pill-icon">✓</span>
+          <span>Speech Synced</span>
+        </div>
+        <div class="status-pill status-pill-warning" id="pillReviewIssues" title="Click to filter scenes that need review">
+          <span class="pill-icon">⚠️</span>
+          <span id="statReviewCount">0 Need Review</span>
+        </div>
+        <div style="margin-left: auto; display: flex; align-items: center; gap: 0.5rem;">
+          <span id="activeScenePill" class="badge-subtle">Scene #1 Selected</span>
+        </div>
+      </section>
+
+      <!-- Upper Section: Video Preview Player + Visual Timeline -->
+      <section class="preview-timeline-card">
+        
+        <!-- Video Preview Display -->
+        <div class="preview-player-wrap">
+          <div class="preview-screen" id="previewScreen">
+            <img id="previewImage" class="preview-img motion-zoom_in" src="" alt="Scene Preview">
+            <div class="preview-overlay-info">
+              <span id="previewSceneBadge" class="preview-tag">#001</span>
+              <span id="previewMotionBadge" class="preview-tag">Zoom In</span>
+            </div>
+            <div id="previewSubtitleBox" class="preview-subtitle-box">
+              <span id="previewSubtitleText">"Imagine waking up tomorrow with no refrigerator..."</span>
+            </div>
+          </div>
+
+          <!-- Preview Controls -->
+          <div class="preview-control-bar">
+            <div class="playback-buttons">
+              <button id="btnPrevScene" class="btn-icon" title="Previous Scene (Left Arrow)">⏮</button>
+              <button id="btnPlayPause" class="btn-play" title="Play/Pause (Spacebar)">▶</button>
+              <button id="btnNextScene" class="btn-icon" title="Next Scene (Right Arrow)">⏭</button>
+            </div>
+            
+            <div class="preview-timecode">
+              <span id="currentTimeDisplay">00:00.000</span>
+              <span class="divider">/</span>
+              <span id="totalTimeDisplay">12:43.768</span>
+            </div>
+
+            <!-- Audio element synchronized with playback -->
+            <audio id="voiceoverAudio" preload="auto"></audio>
+          </div>
+        </div>
+
+        <!-- Single-Track Visual Timeline -->
+        <div class="timeline-container">
+          <div class="timeline-header">
+            <span class="timeline-label">VOICEOVER & SCENE TIMELINE</span>
+            <span class="timeline-hint">Click any scene block or drag on the timeline to scrub</span>
+          </div>
+
+          <!-- Waveform Visualizer & Scrubber -->
+          <div class="timeline-track-wrap" id="timelineTrackWrap">
+            <!-- Simulated speech waveform canvas -->
+            <canvas id="waveformCanvas" class="waveform-canvas" height="36"></canvas>
+
+            <!-- Scrubber Playhead -->
+            <div id="playheadScrubber" class="timeline-scrubber" style="left: 0%;"></div>
+
+            <!-- Proportional Scene Blocks -->
+            <div id="timelineBlocksTrack" class="timeline-blocks-track"></div>
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- Lower Section: Split Workspace (Compact Storyboard + Scene Details Inspector) -->
+      <div class="workspace-grid">
+
+        <!-- Left / Center: Compact Storyboard List -->
+        <section class="panel storyboard-panel">
+          <div class="panel-header">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+              <h3 style="margin: 0; font-size: 1rem; display: flex; align-items: center; gap: 0.4rem;">
+                <span>🎬</span> Storyboard
+              </h3>
+              <span id="storyboardCount" class="badge-ai" style="margin-left: 0;">200 Scenes</span>
+            </div>
+
+            <!-- Filter Tabs -->
+            <div class="storyboard-filters">
+              <button id="filterAll" class="filter-tab active">All</button>
+              <button id="filterReview" class="filter-tab">⚠️ Review (<span id="filterReviewNum">0</span>)</button>
+              <input id="searchScenesInput" type="text" class="search-input" placeholder="Search transcript...">
+            </div>
+          </div>
+
+          <!-- Compact Scene List (Virtualized / Lazy Loaded) -->
+          <div class="compact-scene-list" id="compactSceneList">
+            <!-- Dynamically populated scene rows -->
+          </div>
+        </section>
+
+        <!-- Right: Focused Scene Inspector -->
+        <aside class="panel inspector-panel" id="sceneInspectorPanel">
+          <div class="panel-header">
+            <h3 style="margin: 0; font-size: 0.95rem; display: flex; align-items: center; gap: 0.4rem;">
+              <span>⚙️</span> Scene Details — <strong id="inspectSceneBadge" style="color: var(--accent-cyan);">#001</strong>
+            </h3>
+            <button id="btnDeleteScene" class="btn-icon btn-danger-icon" title="Delete Scene">🗑️</button>
+          </div>
+
+          <div class="inspector-body">
+            
+            <!-- Inspector Thumbnail & Image Swap -->
+            <div class="inspector-media-box">
+              <img id="inspectImageThumb" class="inspector-thumb" src="" alt="Selected Scene Thumbnail">
+              <div class="inspector-media-actions">
+                <button id="btnOpenImageModal" class="btn btn-secondary btn-sm" style="flex: 1; justify-content: center;">
+                  🔄 Replace Image
+                </button>
+                <button id="btnInspectorAiSuggest" class="btn btn-primary btn-sm" style="flex: 1; justify-content: center;">
+                  ✨ AI Suggest
+                </button>
+              </div>
+            </div>
+
+            <!-- AI Match Score Card -->
+            <div class="ai-match-card" id="aiMatchCard">
+              <div class="ai-match-header">
+                <span class="ai-match-label">AI Keyword & Context Match</span>
+                <span id="aiMatchScoreText" class="ai-match-badge high">96% ✓</span>
+              </div>
+              <p id="aiMatchDesc" class="ai-match-desc">High semantic alignment between visual elements and speech narration.</p>
+            </div>
+
+            <!-- Editable Transcript Beat -->
+            <div class="inspector-field">
+              <label class="inspector-label">Narration Script Beat</label>
+              <textarea id="inspectScriptText" class="text-input inspector-textarea" rows="3"></textarea>
+            </div>
+
+            <!-- Timing / Duration Controls -->
+            <div class="inspector-field-row">
+              <div style="flex: 1;">
+                <label class="inspector-label">Duration (Seconds)</label>
+                <div class="input-with-unit">
+                  <input id="inspectDurationInput" type="number" step="0.1" min="0.5" max="60" class="text-input" value="3.5">
+                  <span class="unit">s</span>
+                </div>
+              </div>
+              <div style="flex: 1;">
+                <label class="inspector-label">Time Range</label>
+                <div id="inspectTimeRangeDisplay" class="read-only-box">0.00s → 3.48s</div>
+              </div>
+            </div>
+
+            <!-- Motion Dropdown -->
+            <div class="inspector-field">
+              <label class="inspector-label">Motion Animation</label>
+              <select id="inspectMotionSelect" class="select-input">
+                <option value="zoom_in">Zoom In (Center)</option>
+                <option value="zoom_out">Zoom Out (Center)</option>
+                <option value="pan_left">Pan Left → Right</option>
+                <option value="pan_right">Pan Right → Left</option>
+                <option value="zoom_top_left">Subtle Zoom Top-Left</option>
+                <option value="zoom_bottom_right">Subtle Zoom Bottom-Right</option>
+                <option value="cut">Static (No Motion)</option>
+              </select>
+            </div>
+
+            <!-- Transition Dropdown -->
+            <div class="inspector-field">
+              <label class="inspector-label">Scene Transition</label>
+              <select id="inspectTransitionSelect" class="select-input">
+                <option value="cut">Cut (Immediate)</option>
+                <option value="fade">Fade Through Black</option>
+                <option value="cross_dissolve">Cross Dissolve</option>
+              </select>
+            </div>
+
+          </div>
+        </aside>
+
+      </div>
+
+    </div>
+
+  </main>
+
+
+  <!-- MODAL 1: Export Settings & Master Video Rendering -->
+  <div id="exportModal" class="modal-backdrop" style="display: none;">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>🚀 Export Master Video</h3>
+        <button id="btnCloseExportModal" class="btn-close">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="export-settings-grid">
+          <div class="settings-group">
+            <label class="settings-label">Resolution</label>
+            <select id="selectResolution" class="select-input">
+              <option value="1376x768" selected>1376×768 (Native 16:9 Landscape)</option>
+              <option value="1920x1080">1920×1080 (Full HD 1080p)</option>
+              <option value="1280x720">1280×720 (HD 720p)</option>
+            </select>
+          </div>
+
+          <div class="settings-group">
+            <label class="settings-label">Frame Rate (FPS)</label>
+            <select id="selectFps" class="select-input">
+              <option value="30" selected>30 FPS (Standard Broadcast)</option>
+              <option value="24">24 FPS (Cinematic Film)</option>
+              <option value="60">60 FPS (Ultra Smooth)</option>
+            </select>
+          </div>
+
+          <div class="settings-group">
+            <label class="settings-label">Quality Profile</label>
+            <select id="selectQuality" class="select-input">
+              <option value="high" selected>High (CRF 21, 192k Audio)</option>
+              <option value="balanced">Balanced (CRF 24, 160k Audio)</option>
+              <option value="fast">Fast (CRF 28, 128k Audio)</option>
+            </select>
+          </div>
+
+          <div class="settings-group">
+            <label class="settings-label">Parallel CPU Workers</label>
+            <select id="selectWorkers" class="select-input">
+              <option value="4" selected>4 CPU Workers (Fast & Balanced)</option>
+              <option value="8">8 CPU Workers (Maximum Speed)</option>
+              <option value="2">2 CPU Workers (Eco / Low CPU)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="export-buttons-row">
+          <button id="btnRenderPreview" class="btn btn-secondary" style="flex: 1; justify-content: center;">
+            ▶ Render 10-Scene Preview
+          </button>
+          <button id="btnRenderFull" class="btn btn-primary" style="flex: 1; justify-content: center;">
+            🚀 Render Full Master Video
+          </button>
+        </div>
+
+        <!-- Render Progress & Terminal -->
+        <div class="monitor-card" style="margin-top: 1rem;">
+          <div class="progress-meta">
+            <span id="renderStatusLabel">Status: Ready</span>
+            <span id="renderProgressPct" class="progress-percentage">0%</span>
+          </div>
+          <div class="progress-bar-wrap">
+            <div id="progressBarFill" class="progress-bar-fill"></div>
+          </div>
+          <div id="terminalLog" class="terminal-box" style="height: 110px;">
+            <div class="log-entry">Engine ready. Select an export option above...</div>
+          </div>
+        </div>
+
+        <!-- Rendered Video Output & Direct Local Open -->
+        <div id="playerContainer" class="player-container" style="display: none; margin-top: 1rem;">
+          <div class="saved-path-card">
+            <span style="font-weight: 600; color: var(--accent-emerald);">✅ Video Saved On Your PC:</span>
+            <div id="savedFilePathText" class="saved-file-path">outputs/video.mp4</div>
+          </div>
+
+          <div style="display: flex; gap: 0.5rem; width: 100%;">
+            <button id="btnOpenFolder" class="btn btn-secondary" style="flex: 1; justify-content: center;">
+              📁 Open in Windows Explorer
+            </button>
+            <a id="btnDownloadVideo" href="#" class="btn btn-primary" style="flex: 1; justify-content: center;">
+              ⬇️ Download MP4 File
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL 2: Replace Image & AI Suggestion Modal -->
+  <div id="imagePickerModal" class="modal-backdrop" style="display: none;">
+    <div class="modal-dialog modal-large">
+      <div class="modal-header">
+        <div>
+          <h3 style="margin: 0;">Select Image for Scene <span id="modalSceneTarget">#001</span></h3>
+          <p style="margin: 0.2rem 0 0; font-size: 0.8rem; color: var(--text-muted);">Choose an image from your project files or let AI recommend the best visual match.</p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <button id="btnModalAiSuggest" class="btn btn-primary btn-sm">
+            ✨ Auto-Select Best Match
+          </button>
+          <button id="btnCloseImageModal" class="btn-close">×</button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <div id="imagePoolGrid" class="image-pool-grid">
+          <!-- Dynamically populated image thumbnails -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

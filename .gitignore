@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+dist/
+*.egg-info/
+
+# VideoCraft Studio dynamic outputs & uploads
+outputs/*.mp4
+outputs/*.mkv
+outputs/*.avi
+!outputs/.gitkeep
+
+temp_render/*
+!temp_render/.gitkeep
+
+uploads/*
+!uploads/.gitkeep
+
+thumbnails/*
+!thumbnails/.gitkeep
+
+# Audio & Media files (keep repo lightweight)
+*.mp3
+*.wav
+*.m4a
+*.aac
+*.mp4
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
